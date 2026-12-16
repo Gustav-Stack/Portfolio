@@ -6,6 +6,14 @@
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
+    // Consent Mode v2: nothing is stored until the visitor accepts (LGPD).
+    var storedConsent = null;
+    try { storedConsent = localStorage.getItem('analytics-consent'); } catch (e) {}
+    gtag('consent', 'default', {
+      analytics_storage: storedConsent === 'granted' ? 'granted' : 'denied',
+      ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied',
+      wait_for_update: 500
+    });
     (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});
     var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';
     j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
@@ -640,12 +648,22 @@
     </section>
   </main>
 
+  <div class="consent" id="consent" role="region" aria-labelledby="consent-title" hidden>
+    <p class="consent-title" id="consent-title" data-i18n="consent_title">Posso contar sua visita?</p>
+    <p class="consent-text" data-i18n="consent_text">Uso o Google Analytics só para saber quais projetos chamam mais atenção. Sem anúncios e sem venda de dados.</p>
+    <div class="consent-actions">
+      <button type="button" class="btn btn-white btn-sm" id="consent-accept" data-i18n="consent_accept">Pode contar</button>
+      <button type="button" class="consent-later" id="consent-decline" data-i18n="consent_decline">Agora não</button>
+    </div>
+  </div>
+
   <footer class="footer">
     <div class="footer-row">
       <p data-i18n="footer_text">© 2026 Gustavo Lucena</p>
       <nav class="footer-links" aria-label="Rodapé">
         <a href="https://github.com/Gustav-Stack" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a href="https://www.linkedin.com/in/gustavo-lucena1/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        <button type="button" class="footer-consent" id="consent-open" data-i18n="consent_prefs">Cookies</button>
         <a href="#inicio" data-i18n="to_top">Voltar ao topo</a>
       </nav>
     </div>
@@ -937,6 +955,11 @@
       proj_kanban_desc: { pt: "Workspace que junta tarefas, hábitos, Pomodoro, estudos e agenda a uma central de carreira. Três agentes de IA acompanham as candidaturas: um avalia a vaga contra o currículo, outro prepara currículo ATS e carta, e o terceiro simula a entrevista com feedback.", en: "A workspace that combines tasks, habits, Pomodoro, studies and calendar with a career hub. Three AI agents support job applications: one scores the job against the resume, another drafts an ATS resume and cover letter, and the third runs a mock interview with feedback." },
       kanban_detail: { pt: "A vaga entra pelo link (Gupy, LinkedIn, Greenhouse, Lever) com empresa, cargo e requisitos. Os documentos gerados passam por um \"fact gate\": nenhuma tecnologia ou número entra no currículo sem fonte. Há leitura do Gmail (somente leitura) para sugerir o status da candidatura, sincronização opcional com o Google Agenda e um funil calculado só com dados comprovados.", en: "Jobs are imported from a link (Gupy, LinkedIn, Greenhouse, Lever) with company, title and requirements. Generated documents go through a \"fact gate\": no technology or number enters the resume without a source. Read-only Gmail access suggests application status updates, Google Calendar sync is optional, and the funnel uses only verified data." },
       tag_ai_agents: { pt: "Agentes de IA", en: "AI agents" },
+      consent_title: { pt: "Posso contar sua visita?", en: "Mind if I count your visit?" },
+      consent_text: { pt: "Uso o Google Analytics só para saber quais projetos chamam mais atenção. Sem anúncios e sem venda de dados.", en: "I use Google Analytics only to see which projects get the most attention. No ads, no data selling." },
+      consent_accept: { pt: "Pode contar", en: "Sure" },
+      consent_decline: { pt: "Agora não", en: "Not now" },
+      consent_prefs: { pt: "Cookies", en: "Cookies" },
       // recruiter summary
       qf_kicker: { pt: "Em 30 segundos", en: "In 30 seconds" },
       qf_role_l: { pt: "Função", en: "Role" },
@@ -1138,6 +1161,25 @@
           observer.disconnect();
         }
       });
+    })();
+
+    // Consent banner: shown once, after a short delay, never blocking content.
+    (function () {
+      const box = document.getElementById('consent');
+      const KEY = 'analytics-consent';
+      let saved = null;
+      try { saved = localStorage.getItem(KEY); } catch (e) {}
+      const close = () => { box.classList.remove('is-visible'); setTimeout(() => { box.hidden = true; }, 300); };
+      const open = () => { box.hidden = false; requestAnimationFrame(() => box.classList.add('is-visible')); };
+      const decide = value => {
+        try { localStorage.setItem(KEY, value); } catch (e) {}
+        gtag('consent', 'update', { analytics_storage: value });
+        close();
+      };
+      document.getElementById('consent-accept').addEventListener('click', () => decide('granted'));
+      document.getElementById('consent-decline').addEventListener('click', () => decide('denied'));
+      document.getElementById('consent-open').addEventListener('click', open);
+      if (saved !== 'granted' && saved !== 'denied') setTimeout(open, 1500);
     })();
 
     // Analytics: recruiter-relevant events sent to GA4 through the GTM container.
